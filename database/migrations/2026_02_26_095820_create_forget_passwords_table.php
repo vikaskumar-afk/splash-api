@@ -31,6 +31,17 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('forget_passwords');
+         Schema::create('forget_passwords', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('customer_id')
+                  ->constrained('customers')
+                  ->cascadeOnDelete();
+
+            $table->string('otp');
+            $table->timestamp('expires_at');
+            $table->timestamp('verified_at')->nullable();
+
+            $table->timestamps();
+        });
     }
 };
