@@ -26,4 +26,7 @@ Route::prefix('v1/customer')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/onboarding', [OnboardingController::class, 'update']);
     });
+
+    // Route::get('/feelings', [FeelingsController::class, 'index'])->name('customer.roles');
+
 });
