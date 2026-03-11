@@ -11,7 +11,28 @@ class OnboardingController extends Controller
 {
     public function update(OnboardingRequest $request): JsonResponse
     {
-        $step = $request->user()->profile->onboarding_step;
+        $user = $request->user();
+        $profile = $user->profile;
+
+        // If onboarding is already completed
+        if ($profile->is_onboarding_completed) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Onboarding is already completed.',
+                'data' => new CustomerResource($user->load('profile')),
+            ]);
+        }
+        // If onboarding step is already completed
+        $requestedStep = $request->getRequestedStep();
+        if ($requestedStep && $requestedStep < $profile->onboarding_step) {
+            return response()->json([
+                'success' => true,
+                'message' => "Step $requestedStep is already completed.",
+                'data' => new CustomerResource($user->load('profile')),
+            ]);
+        }
+
+        $step = $profile->onboarding_step;
 
         $request->handle();
 

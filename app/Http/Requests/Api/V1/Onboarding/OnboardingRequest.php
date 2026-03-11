@@ -14,10 +14,38 @@ class OnboardingRequest extends FormRequest
         return true;
     }
 
+    public function getRequestedStep(): ?int
+    {
+        if ($this->has('step')) {
+            return (int) $this->input('step');
+        }
+
+        if ($this->has('customer_role_id')) {
+            return 1;
+        }
+
+        if ($this->hasAny(['notification', 'data_access'])) {
+            return 2;
+        }
+
+        if ($this->hasAny(['full_name', 'age', 'addressed_to', 'pronouned_as', 'contact_number', 'contact_email'])) {
+            return 3;
+        }
+
+        return null;
+    }
+
     public function rules(): array
     {
-        $step = $this->user()->profile->onboarding_step;
+        $profile = $this->user()->profile;
+        // If onboarding is already completed or requested step is less than current step
+        $requestedStep = $this->getRequestedStep();
+        if ($profile->is_onboarding_completed || ($requestedStep && $requestedStep < $profile->onboarding_step)) {
+            return [];
+        }
 
+        $step = $profile->onboarding_step;
+        // Return rules based on current step
         return match ($step) {
             1 => ['customer_role_id' => 'required|exists:customer_roles,id'],
             2 => [
@@ -26,7 +54,7 @@ class OnboardingRequest extends FormRequest
             ],
             3 => [
                 'full_name' => 'required|string|max:255',
-                'age' => 'required|integer|min:1|max:120',
+                'age' => 'required|integer|min:18|max:90',
                 'addressed_to' => 'required|string|max:50',
                 'pronouned_as' => 'nullable|string|max:50',
                 'contact_number' => 'nullable|numeric|digits:10',
@@ -38,8 +66,15 @@ class OnboardingRequest extends FormRequest
 
     public function handle(): void
     {
-        $step = $this->user()->profile->onboarding_step;
+        $profile = $this->user()->profile;
+        $requestedStep = $this->getRequestedStep();
 
+        if ($profile->is_onboarding_completed || ($requestedStep && $requestedStep < $profile->onboarding_step)) {
+            return;
+        }
+
+        $step = $profile->onboarding_step;
+        // Update profile based on current step
         match ($step) {
             1 => $this->user()->profile()->update([
                 'customer_role_id' => $this->customer_role_id,
